@@ -85,6 +85,11 @@ const betragInput = document.getElementById("betrag-input");
 const kategorieInput = document.getElementById("kategorie-input");
 const notizInput = document.getElementById("notiz-input");
 const datumInput = document.getElementById("datum-input");
+const datumFeld = document.getElementById("datum-feld");
+const notizFeld = document.getElementById("notiz-feld");
+const extraKnoepfe = document.getElementById("extra-knoepfe");
+const datumKnopf = document.getElementById("datum-knopf");
+const notizKnopf = document.getElementById("notiz-knopf");
 const ausgabeHinweis = document.getElementById("ausgabe-hinweis");
 const ausgabeAbbrechen = document.getElementById("ausgabe-abbrechen");
 const ausgabeLoeschen = document.getElementById("ausgabe-loeschen");
@@ -1416,6 +1421,47 @@ function nachgetragenText(datumText) {
   return text;
 }
 
+// Beschriftung der Knöpfe: zeigt ein gewähltes Datum bzw. eine vorhandene Notiz an
+function aktualisiereKnoepfe() {
+  if (!datumInput.value || datumInput.value === tagText(heute())) {
+    datumKnopf.textContent = "📅 Heute";
+    datumKnopf.classList.remove("aktiv");
+  } else {
+    const datum = new Date(datumInput.value + "T12:00:00");
+    datumKnopf.textContent = "📅 " + datum.toLocaleDateString("de-CH", { day: "numeric", month: "short" });
+    datumKnopf.classList.add("aktiv");
+  }
+  if (notizInput.value.trim() !== "") {
+    notizKnopf.textContent = "📝 Notiz ✓";
+    notizKnopf.classList.add("aktiv");
+  } else {
+    notizKnopf.textContent = "📝 Notiz";
+    notizKnopf.classList.remove("aktiv");
+  }
+}
+
+datumKnopf.addEventListener("click", function () {
+  datumFeld.hidden = !datumFeld.hidden;
+  if (!datumFeld.hidden) {
+    datumInput.focus();
+    try {
+      datumInput.showPicker(); // Kalender direkt öffnen, wo das Handy es unterstützt
+    } catch (fehler) {
+      // sonst ist das Feld einfach sichtbar
+    }
+  }
+});
+
+notizKnopf.addEventListener("click", function () {
+  notizFeld.hidden = !notizFeld.hidden;
+  if (!notizFeld.hidden) {
+    notizInput.focus();
+  }
+});
+
+datumInput.addEventListener("change", aktualisiereKnoepfe);
+notizInput.addEventListener("input", aktualisiereKnoepfe);
+
 function oeffneAusgabe(index) {
   if (typeof index === "number") {
     bearbeitenIndex = index;
@@ -1426,6 +1472,11 @@ function oeffneAusgabe(index) {
     datumInput.value = tagText(new Date(ausgabe.datum));
     ausgabeTitel.textContent = "Ausgabe bearbeiten";
     ausgabeLoeschen.hidden = false;
+    // Bearbeiten: alle Felder wie bisher sichtbar
+    ausgabeForm.classList.remove("neu");
+    datumFeld.hidden = false;
+    notizFeld.hidden = false;
+    extraKnoepfe.hidden = true;
   } else {
     bearbeitenIndex = null;
     betragInput.value = "";
@@ -1434,6 +1485,12 @@ function oeffneAusgabe(index) {
     datumInput.value = tagText(heute()); // normalerweise heute
     ausgabeTitel.textContent = "Neue Ausgabe";
     ausgabeLoeschen.hidden = true;
+    // Neue Ausgabe: kompakt, Datum und Notiz nur über die Knöpfe
+    ausgabeForm.classList.add("neu");
+    datumFeld.hidden = true;
+    notizFeld.hidden = true;
+    extraKnoepfe.hidden = false;
+    aktualisiereKnoepfe();
   }
   loeschenBestaetigt = false;
   ausgabeLoeschen.textContent = "Löschen";
@@ -1475,6 +1532,7 @@ ausgabeForm.addEventListener("submit", function (event) {
   if (!datumText || datumText > tagText(heute())) {
     ausgabeHinweis.textContent = "Bitte ein Datum bis heute wählen 🙂";
     ausgabeHinweis.hidden = false;
+    datumFeld.hidden = false;
     return;
   }
 

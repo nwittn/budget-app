@@ -125,15 +125,15 @@
   <section id="ausgabe-screen" class="overlay" hidden>
     <form id="ausgabe-form" class="karte" novalidate>
       <h2 id="ausgabe-titel">Neue Ausgabe</h2>
-      <label>
+      <label id="betrag-feld">
         Betrag (CHF)
         <input id="betrag-input" type="number" inputmode="decimal" min="0" step="0.05" placeholder="0.00">
       </label>
-      <label>
+      <label id="datum-feld">
         Datum
         <input id="datum-input" type="date">
       </label>
-      <label>
+      <label id="kategorie-feld">
         Kategorie (optional, +5 Bonuspunkte)
         <select id="kategorie-input">
           <option value="">– keine –</option>
@@ -149,7 +149,11 @@
           <option>Diverses</option>
         </select>
       </label>
-      <label>
+      <div id="extra-knoepfe" class="extra-knoepfe" hidden>
+        <button type="button" id="datum-knopf" class="chip">📅 Heute</button>
+        <button type="button" id="notiz-knopf" class="chip">📝 Notiz</button>
+      </div>
+      <label id="notiz-feld">
         Notiz (optional)
         <input id="notiz-input" type="text" maxlength="200" placeholder="z. B. Geschenk für Lea, Zahnarzt-Notfall">
       </label>
