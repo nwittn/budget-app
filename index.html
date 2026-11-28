@@ -123,11 +123,15 @@
   </section>
 
   <section id="ausgabe-screen" class="overlay" hidden>
-    <form id="ausgabe-form" class="karte">
+    <form id="ausgabe-form" class="karte" novalidate>
       <h2 id="ausgabe-titel">Neue Ausgabe</h2>
       <label>
         Betrag (CHF)
         <input id="betrag-input" type="number" inputmode="decimal" min="0" step="0.05" placeholder="0.00">
+      </label>
+      <label>
+        Datum
+        <input id="datum-input" type="date">
       </label>
       <label>
         Kategorie (optional, +5 Bonuspunkte)

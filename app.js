@@ -84,6 +84,7 @@ const ausgabeTitel = document.getElementById("ausgabe-titel");
 const betragInput = document.getElementById("betrag-input");
 const kategorieInput = document.getElementById("kategorie-input");
 const notizInput = document.getElementById("notiz-input");
+const datumInput = document.getElementById("datum-input");
 const ausgabeHinweis = document.getElementById("ausgabe-hinweis");
 const ausgabeAbbrechen = document.getElementById("ausgabe-abbrechen");
 const ausgabeLoeschen = document.getElementById("ausgabe-loeschen");
@@ -381,7 +382,7 @@ function vergangenePerioden() {
   for (const periode of perioden) {
     periode.unterBudget = periode.summe <= periode.budget;
     periode.ueberschuss = periode.budget - periode.summe; // übrig gebliebenes Geld
-    periode.ausgaben.reverse(); // neueste zuerst
+    periode.ausgaben.sort((a, b) => new Date(b.datum) - new Date(a.datum)); // neueste zuerst
   }
   perioden.sort((a, b) => b.start - a.start); // neueste Periode zuerst
   return perioden;
@@ -474,6 +475,8 @@ function pruefePeriodenwechsel() {
 }
 
 function zeigeVerlauf() {
+  // merken, welche Perioden aufgeklappt sind, damit sie nach dem Bearbeiten offen bleiben
+  const offen = Array.from(verlaufListe.querySelectorAll("details[open]")).map(d => d.dataset.periode);
   const perioden = vergangenePerioden();
   verlaufListe.innerHTML = "";
 
@@ -484,6 +487,8 @@ function zeigeVerlauf() {
   for (const periode of perioden) {
     const details = document.createElement("details");
     details.className = "periode";
+    details.dataset.periode = tagText(periode.start);
+    details.open = offen.includes(details.dataset.periode);
 
     let symbol = "🌱";
     if (periode.unterBudget) {
@@ -495,15 +500,21 @@ function zeigeVerlauf() {
       info = info + "<br>💸 Überschuss fürs Pufferkonto: " + chf(periode.ueberschuss);
     }
 
-    let html = "<summary>" + symbol + " " + periodeText(periode.start) +
-               "<span class='periode-info'>" + info + "</span>" +
-               "</summary><ul>";
-    for (const ausgabe of periode.ausgaben) {
-      html = html + "<li>" + eintragHTML(ausgabe) + "</li>";
-    }
-    html = html + "</ul>";
+    details.innerHTML = "<summary>" + symbol + " " + periodeText(periode.start) +
+                        "<span class='periode-info'>" + info + "</span>" +
+                        "</summary>";
 
-    details.innerHTML = html;
+    // Einträge antippbar machen: öffnet dasselbe Fenster wie in der aktuellen Liste
+    const ul = document.createElement("ul");
+    for (const ausgabe of periode.ausgaben) {
+      const li = document.createElement("li");
+      li.innerHTML = eintragHTML(ausgabe);
+      li.addEventListener("click", function () {
+        oeffneAusgabe(daten.ausgaben.indexOf(ausgabe));
+      });
+      ul.appendChild(li);
+    }
+    details.appendChild(ul);
     const druckKnopf = document.createElement("button");
     druckKnopf.className = "zweit-button periode-drucken";
     druckKnopf.textContent = "🖨️ Diese Periode drucken / PDF";
@@ -1231,7 +1242,7 @@ function challengeFortschritt() {
   const heuteText = tagText(heute());
   let anzahl = 0;
   for (const ausgabe of daten.ausgaben) {
-    const istHeute = tagText(new Date(ausgabe.datum)) === heuteText;
+    const istHeute = tagText(new Date(ausgabe.erfasst || ausgabe.datum)) === heuteText;
     const zaehlt = !challenge.nurMitKategorie || ausgabe.kategorie !== "";
     if (istHeute && zaehlt) {
       anzahl = anzahl + 1;
@@ -1384,6 +1395,27 @@ setupZurueck.addEventListener("click", zeigeStart); // ohne Speichern zurück
 let bearbeitenIndex = null; // null = neue Ausgabe, Zahl = bestehende bearbeiten
 let loeschenBestaetigt = false; // wurde "Löschen" schon einmal angetippt?
 
+// Datum aus dem Feld als gespeicherter Zeitpunkt (heute: jetzt, sonst Mittag des Tages)
+function datumAlsISO(datumText) {
+  if (datumText === tagText(heute())) {
+    return new Date().toISOString();
+  }
+  return new Date(datumText + "T12:00:00").toISOString();
+}
+
+// Zusatz für die Bestätigung, wenn nicht für heute eingetragen wurde
+function nachgetragenText(datumText) {
+  if (datumText === tagText(heute())) {
+    return "";
+  }
+  const datum = new Date(datumText + "T12:00:00");
+  let text = "\n📅 für " + datum.toLocaleDateString("de-CH", { day: "numeric", month: "long" });
+  if (datum < zeitraumStart()) {
+    text = text + " (frühere Periode)";
+  }
+  return text;
+}
+
 function oeffneAusgabe(index) {
   if (typeof index === "number") {
     bearbeitenIndex = index;
@@ -1391,6 +1423,7 @@ function oeffneAusgabe(index) {
     betragInput.value = ausgabe.betrag;
     kategorieInput.value = ausgabe.kategorie;
     notizInput.value = ausgabe.notiz || "";
+    datumInput.value = tagText(new Date(ausgabe.datum));
     ausgabeTitel.textContent = "Ausgabe bearbeiten";
     ausgabeLoeschen.hidden = false;
   } else {
@@ -1398,11 +1431,13 @@ function oeffneAusgabe(index) {
     betragInput.value = "";
     kategorieInput.value = "";
     notizInput.value = "";
+    datumInput.value = tagText(heute()); // normalerweise heute
     ausgabeTitel.textContent = "Neue Ausgabe";
     ausgabeLoeschen.hidden = true;
   }
   loeschenBestaetigt = false;
   ausgabeLoeschen.textContent = "Löschen";
+  datumInput.max = tagText(heute()); // keine Daten in der Zukunft
   ausgabeHinweis.hidden = true;
   ausgabeScreen.hidden = false;
   betragInput.focus();
@@ -1417,6 +1452,9 @@ function nachAenderung() {
   schliesseAusgabe();
   aktualisiereAnzeige();
   aktualisiereListe();
+  if (!verlaufScreen.hidden) {
+    zeigeVerlauf(); // frühere Perioden neu berechnen (Summe, Überschuss)
+  }
 }
 
 plusButton.addEventListener("click", function () {
@@ -1433,6 +1471,12 @@ ausgabeForm.addEventListener("submit", function (event) {
     ausgabeHinweis.hidden = false;
     return;
   }
+  const datumText = datumInput.value; // z. B. "2026-11-12"
+  if (!datumText || datumText > tagText(heute())) {
+    ausgabeHinweis.textContent = "Bitte ein Datum bis heute wählen 🙂";
+    ausgabeHinweis.hidden = false;
+    return;
+  }
 
   if (bearbeitenIndex === null) {
     // Neue Ausgabe speichern
@@ -1440,7 +1484,8 @@ ausgabeForm.addEventListener("submit", function (event) {
       betrag: betrag,
       kategorie: kategorieInput.value,
       notiz: notizInput.value.trim(),
-      datum: new Date().toISOString()
+      datum: datumAlsISO(datumText),
+      erfasst: new Date().toISOString() // wann eingetragen (zählt für Streak und Challenge)
     });
     daten.eintraegeGesamt = daten.eintraegeGesamt + 1;
     const heuteText = tagText(heute());
@@ -1464,6 +1509,8 @@ ausgabeForm.addEventListener("submit", function (event) {
     // Abzeichen prüfen (Popup in der Mitte)
     zeigeNeueAbzeichen();
 
+    nachricht = nachricht + nachgetragenText(datumText);
+
     nachAenderung();
     konfetti();
     zeigeToast(nachricht);
@@ -1472,8 +1519,11 @@ ausgabeForm.addEventListener("submit", function (event) {
     daten.ausgaben[bearbeitenIndex].betrag = betrag;
     daten.ausgaben[bearbeitenIndex].kategorie = kategorieInput.value;
     daten.ausgaben[bearbeitenIndex].notiz = notizInput.value.trim();
+    if (tagText(new Date(daten.ausgaben[bearbeitenIndex].datum)) !== datumText) {
+      daten.ausgaben[bearbeitenIndex].datum = datumAlsISO(datumText);
+    }
     nachAenderung();
-    zeigeToast("Gespeichert ✓");
+    zeigeToast("Gespeichert ✓" + nachgetragenText(datumText));
   }
 });
 
@@ -1514,7 +1564,7 @@ function aktualisiereListe() {
       eintraege.push({ ausgabe: ausgabe, index: index });
     }
   });
-  eintraege.reverse(); // neueste zuerst
+  eintraege.sort((a, b) => new Date(b.ausgabe.datum) - new Date(a.ausgabe.datum)); // neueste zuerst
 
   listeLeer.hidden = eintraege.length > 0;
 

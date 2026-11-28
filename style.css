@@ -349,7 +349,7 @@ body {
   background: #f4f1ff;
   padding: 12px;
   font-size: 16px;
-  cursor: default;
+  cursor: pointer;
 }
 
 /* --- Auswertung --- */
