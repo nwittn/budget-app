@@ -228,7 +228,7 @@ body {
   background: white;
 }
 
-/* --- Neue Ausgabe: kompakt, Datum und Notiz hinter Knöpfen --- */
+/* --- Eingabefenster: kompakt, Datum und Notiz hinter Knöpfen --- */
 .extra-knoepfe {
   display: flex;
   gap: 10px;
@@ -252,32 +252,32 @@ body {
   font-weight: bold;
 }
 
-/* Reihenfolge nur im Fenster "Neue Ausgabe": aufgeklappte Felder erscheinen unter den Knöpfen */
-#ausgabe-form.neu > * {
+/* Reihenfolge im Eingabefenster: aufgeklappte Felder erscheinen unter den Knöpfen */
+#ausgabe-form.kompakt > * {
   order: 10;
 }
 
-#ausgabe-form.neu h2 {
+#ausgabe-form.kompakt h2 {
   order: 0;
 }
 
-#ausgabe-form.neu #betrag-feld {
+#ausgabe-form.kompakt #betrag-feld {
   order: 1;
 }
 
-#ausgabe-form.neu #kategorie-feld {
+#ausgabe-form.kompakt #kategorie-feld {
   order: 2;
 }
 
-#ausgabe-form.neu #extra-knoepfe {
+#ausgabe-form.kompakt #extra-knoepfe {
   order: 3;
 }
 
-#ausgabe-form.neu #datum-feld {
+#ausgabe-form.kompakt #datum-feld {
   order: 4;
 }
 
-#ausgabe-form.neu #notiz-feld {
+#ausgabe-form.kompakt #notiz-feld {
   order: 5;
 }
 

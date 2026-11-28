@@ -1472,11 +1472,9 @@ function oeffneAusgabe(index) {
     datumInput.value = tagText(new Date(ausgabe.datum));
     ausgabeTitel.textContent = "Ausgabe bearbeiten";
     ausgabeLoeschen.hidden = false;
-    // Bearbeiten: alle Felder wie bisher sichtbar
-    ausgabeForm.classList.remove("neu");
-    datumFeld.hidden = false;
-    notizFeld.hidden = false;
-    extraKnoepfe.hidden = true;
+    // Bearbeiten: gleicher kompakter Aufbau, eine vorhandene Notiz ist aufgeklappt
+    datumFeld.hidden = true;
+    notizFeld.hidden = !ausgabe.notiz;
   } else {
     bearbeitenIndex = null;
     betragInput.value = "";
@@ -1485,13 +1483,11 @@ function oeffneAusgabe(index) {
     datumInput.value = tagText(heute()); // normalerweise heute
     ausgabeTitel.textContent = "Neue Ausgabe";
     ausgabeLoeschen.hidden = true;
-    // Neue Ausgabe: kompakt, Datum und Notiz nur über die Knöpfe
-    ausgabeForm.classList.add("neu");
+    // Neue Ausgabe: Datum und Notiz nur über die Knöpfe
     datumFeld.hidden = true;
     notizFeld.hidden = true;
-    extraKnoepfe.hidden = false;
-    aktualisiereKnoepfe();
   }
+  aktualisiereKnoepfe();
   loeschenBestaetigt = false;
   ausgabeLoeschen.textContent = "Löschen";
   datumInput.max = tagText(heute()); // keine Daten in der Zukunft
